@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>NOVA AIM | Professional Aim Trainer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: radial-gradient(circle at 20% 30%, #0a0f1e, #05070c);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Poppins', 'Inter', 'Monaco', monospace;
+            padding: 20px;
+        }
+
+        /* main game container */
+        .game-container {
+            background: rgba(12, 18, 28, 0.75);
+            backdrop-filter: blur(3px);
+            border-radius: 2rem;
+            padding: 1.2rem;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(80, 180, 255, 0.2);
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+            border-radius: 1.2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(0, 255, 255, 0.1);
+            cursor: crosshair;
+            background: #0c111e;
+            width: 100%;
+            height: auto;
+        }
+
+        /* modern UI panels */
+        .stats-panel {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 0.8rem;
+            margin-bottom: 1.2rem;
+            background: rgba(0, 0, 0, 0.55);
+            border-radius: 1.5rem;
+            padding: 0.8rem 1.4rem;
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(0, 255, 255, 0.25);
+        }
+
+        .stat-card {
+            background: rgba(20, 28, 40, 0.7);
+            padding: 0.4rem 1rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            font-size: 1rem;
+            backdrop-filter: blur(4px);
+        }
+
+        .stat-label {
+            color: #8aa3c9;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            color: #f0f4ff;
+            font-size: 1.35rem;
+            font-weight: 800;
+            font-family: 'Monaco', monospace;
+            text-shadow: 0 0 5px #00a6ff;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1rem;
+            gap: 12px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: #1e2a3a;
+            border: none;
+            padding: 8px 18px;
+            font-weight: bold;
+            border-radius: 40px;
+            font-family: inherit;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: 0.1s linear;
+            color: #cfecff;
+            letter-spacing: 0.5px;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        .btn-primary {
+            background: #0f5c8f;
+            color: white;
+            text-shadow: 0 0 2px cyan;
+            box-shadow: 0 0 8px rgba(0, 160, 255, 0.5);
+        }
+
+        .btn-primary:hover {
+            background: #197bbd;
+            transform: scale(0.97);
+            cursor: pointer;
+        }
+
+        .btn-danger {
+            background: #6d2e2e;
+            color: #ffbaba;
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 8px;
+            background: #0f1622b3;
+            padding: 5px 12px;
+            border-radius: 60px;
+            align-items: center;
+        }
+
+        .mode-btn {
+            background: #2a3649;
+            padding: 5px 14px;
+            border-radius: 30px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            transition: 0.07s linear;
+        }
+
+        .mode-active {
+            background: #00a6ff;
+            color: #010a14;
+            box-shadow: 0 0 10px cyan;
+        }
+
+        select, .diff-select {
+            background: #10161f;
+            color: white;
+            border: 1px solid #2c4c6e;
+            border-radius: 2rem;
+            padding: 6px 14px;
+            font-weight: bold;
+            font-family: monospace;
+        }
+
+        @media (max-width: 720px) {
+            .stat-value { font-size: 1rem; }
+            .stat-card { padding: 0.2rem 0.8rem; }
+            .btn { padding: 5px 12px; font-size: 0.7rem; }
+        }
+    </style>
+</head>
+<body>
+<div>
+    <div class="game-container">
+        <div class="stats-panel">
+            <div class="stat-card"><span class="stat-label">SCORE</span><span id="scoreValue" class="stat-value">0</span></div>
+            <div class="stat-card"><span class="stat-label">ACCURACY</span><span id="accuracyValue" class="stat-value">100%</span></div>
+            <div class="stat-card"><span class="stat-label">TIME</span><span id="timerValue" class="stat-value">0</span><span class="stat-label">s</span></div>
+            <div class="stat-card"><span class="stat-label">RT (ms)</span><span id="reactionValue" class="stat-value">0</span></div>
+            <div class="stat-card"><span class="stat-label">HITS/MISS</span><span id="hitmissValue" class="stat-value">0/0</span></div>
+        </div>
+
+        <canvas id="aimCanvas" width="1100" height="600" style="width:100%; height:auto; max-width:1100px; aspect-ratio:1100/600"></canvas>
+
+        <div class="controls">
+            <div class="btn-group">
+                <button id="startBtn" class="btn btn-primary">▶ START (30s)</button>
+                <button id="restartBtn" class="btn">⟳ RESTART</button>
+                <select id="timeSelect" class="diff-select">
+                    <option value="30">30 sec</option>
+                    <option value="60">60 sec</option>
+                </select>
+            </div>
+            <div class="mode-selector">
+                <span style="color:#aac8ff; font-size:0.7rem;">MODE</span>
+                <button data-mode="flick" class="mode-btn mode-active">FLICK</button>
+                <button data-mode="tracking" class="mode-btn">TRACKING</button>
+            </div>
+            <div>
+                <select id="difficultySelect">
+                    <option value="easy">🎯 EASY</option>
+                    <option value="medium" selected>⚡ MEDIUM</option>
+                    <option value="hard">🔥 HARD</option>
+                </select>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function(){
+        // ---------- DOM elements ----------
+        const canvas = document.getElementById('aimCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // UI
+        const scoreSpan = document.getElementById('scoreValue');
+        const accuracySpan = document.getElementById('accuracyValue');
+        const timerSpan = document.getElementById('timerValue');
+        const reactionSpan = document.getElementById('reactionValue');
+        const hitmissSpan = document.getElementById('hitmissValue');
+        const startBtn = document.getElementById('startBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const timeSelect = document.getElementById('timeSelect');
+        const difficultySelect = document.getElementById('difficultySelect');
+        const modeBtns = document.querySelectorAll('.mode-btn');
+
+        // ---------- GAME STATE ----------
+        let gameActive = false;         // whether session is running
+        let gameMode = "flick";         // "flick" or "tracking"
+        let difficulty = "medium";       // easy, medium, hard
+        let sessionTime = 30;            // seconds
+        let timeLeft = 30;
+        let animationId = null;
+        let lastTimestamp = 0;
+        
+        // Stats
+        let score = 0;
+        let hits = 0;
+        let misses = 0;          // missed clicks (when target not hit)
+        let totalShots = 0;      // any click on canvas (except UI)
+        let lastHitTime = 0;
+        let reactionSum = 0;
+        let reactionCount = 0;
+        let avgReaction = 0;
+        
+        // Target system
+        let targets = [];
+        let maxTargets = 1;
+        let spawnAccumulator = 0;
+        let baseSpawnDelay = 0.8;    // seconds, dynamic
+        
+        // dynamic difficulty params
+        let currentSpeedBase = 1.2;   // pixels per frame ~60fps => px/sec adjust
+        let targetBaseRadius = 28;
+        let headshotRadiusRatio = 0.38;  // inner zone = 38% of radius -> extra points
+        
+        // tracking mode specific: we hold an extra "tracking target" that moves continuously and always present.
+        // but we unify: in tracking mode we always have 1 moving target, while flick can have multiple dynamic spawns.
+        // For tracking we also need a dedicated "follow target", no spawn delay.
+        
+        // FRAME & ANIMATION
+        let lastFrameTime = 0;
+        let frameDelta = 1/60; // fallback
+        
+        // Audio context (web audio for simple beeps, no external files)
+        let audioCtx = null;
+        function initAudio() {
+            if(!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+        function playHitSound(isHeadshot = false) {
+            if(!audioCtx) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            const freq = isHeadshot ? 880 : 540;
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+            osc.start();
+            osc.stop(now + 0.2);
+        }
+        function playMissSound() {
+            if(!audioCtx) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 220;
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+            osc.start();
+            osc.stop(now + 0.15);
+        }
+        
+        // Helper: get canvas relative click coordinates
+        function getMousePos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            let clientX, clientY;
+            if(e.touches) {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+                e.preventDefault();
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            }
+            let canvasX = (clientX - rect.left) * scaleX;
+            let canvasY = (clientY - rect.top) * scaleY;
+            canvasX = Math.min(Math.max(0, canvasX), canvas.width);
+            canvasY = Math.min(Math.max(0, canvasY), canvas.height);
+            return { x: canvasX, y: canvasY };
+        }
+        
+        // Target class
+        class MovingTarget {
+            constructor(x, y, radius, vx, vy, id) {
+                this.x = x;
+                this.y = y;
+                this.radius = radius;
+                this.vx = vx;
+                this.vy = vy;
+                this.id = id;
+                this.birthTime = performance.now() / 1000;
+            }
+            update(deltaSec, edgeBounce=true) {
+                this.x += this.vx * deltaSec;
+                this.y += this.vy * deltaSec;
+                if(edgeBounce) {
+                    if(this.x - this.radius < 0) { this.x = this.radius; this.vx = -this.vx; }
+                    if(this.x + this.radius > canvas.width) { this.x = canvas.width - this.radius; this.vx = -this.vx; }
+                    if(this.y - this.radius < 0) { this.y = this.radius; this.vy = -this.vy; }
+                    if(this.y + this.radius > canvas.height) { this.y = canvas.height - this.radius; this.vy = -this.vy; }
+                }
+            }
+            draw(ctx, headshotRatio) {
+                // gradient fill
+                const grad = ctx.createRadialGradient(this.x-5, this.y-5, 3, this.x, this.y, this.radius);
+                grad.addColorStop(0, '#ff4d6d');
+                grad.addColorStop(1, '#b91c3c');
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI*2);
+                ctx.fillStyle = grad;
+                ctx.fill();
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = "#ff0055";
+                ctx.strokeStyle = 'white';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+                // headshot inner ring
+                const innerR = this.radius * headshotRatio;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, innerR, 0, Math.PI*2);
+                ctx.fillStyle = '#ffdd99';
+                ctx.fill();
+                ctx.fillStyle = '#c92a2a';
+                ctx.font = `bold ${Math.floor(this.radius * 0.5)}px monospace`;
+                ctx.fillText("●", this.x-5, this.y+5);
+            }
+            isPointInside(px, py) {
+                const dx = px - this.x;
+                const dy = py - this.y;
+                const dist = Math.hypot(dx, dy);
+                return dist <= this.radius;
+            }
+            getHeadshot(px, py, ratio) {
+                const innerR = this.radius * ratio;
+                const dist = Math.hypot(px - this.x, py - this.y);
+                return dist <= innerR;
+            }
+        }
+        
+        // Spawn logic & difficulty adapt
+        function applyDifficultySettings() {
+            switch(difficulty) {
+                case 'easy':
+                    currentSpeedBase = 80;    // pixels per second
+                    targetBaseRadius = 34;
+                    baseSpawnDelay = 1.0;
+                    maxTargets = 2;
+                    break;
+                case 'medium':
+                    currentSpeedBase = 150;
+                    targetBaseRadius = 28;
+                    baseSpawnDelay = 0.7;
+                    maxTargets = 3;
+                    break;
+                case 'hard':
+                    currentSpeedBase = 260;
+                    targetBaseRadius = 22;
+                    baseSpawnDelay = 0.45;
+                    maxTargets = 4;
+                    break;
+            }
+            // additional speed scaling over time (dynamic)
+        }
+        
+        function spawnNewTarget(overridePos = null) {
+            const radius = targetBaseRadius * (0.85 + Math.random() * 0.3);
+            let x, y;
+            if(overridePos) {
+                x = overridePos.x;
+                y = overridePos.y;
+            } else {
+                x = Math.random() * (canvas.width - radius*2) + radius;
+                y = Math.random() * (canvas.height - radius*2) + radius;
+            }
+            let speedMult = 1.0;
+            if(gameActive && timeLeft > 0) {
+                let elapsedRatio = 1 - (timeLeft / sessionTime);
+                speedMult = 1 + elapsedRatio * 1.4;   // up to +140% speed over time
+                if(difficulty === 'hard') speedMult *= 1.3;
+            }
+            let baseSpeed = currentSpeedBase * speedMult;
+            let angle = Math.random() * Math.PI * 2;
+            let vx = Math.cos(angle) * baseSpeed * (Math.random() * 0.8 + 0.6);
+            let vy = Math.sin(angle) * baseSpeed * (Math.random() * 0.8 + 0.6);
+            const newId = Date.now() + Math.random() * 10000;
+            targets.push(new MovingTarget(x, y, radius, vx, vy, newId));
+        }
+        
+        // remove target by index
+        function removeTarget(index) {
+            targets.splice(index,1);
+        }
+        
+        // handle click on canvas
+        function onCanvasClick(e) {
+            if(!gameActive) return;
+            const pos = getMousePos(e);
+            totalShots++;
+            let hitOccurred = false;
+            let headBonus = false;
+            for(let i=targets.length-1; i>=0; i--) {
+                const t = targets[i];
+                if(t.isPointInside(pos.x, pos.y)) {
+                    hitOccurred = true;
+                    hits++;
+                    const nowTime = performance.now();
+                    if(lastHitTime !== 0) {
+                        let rt = nowTime - lastHitTime;
+                        if(rt > 10 && rt < 1000) {
+                            reactionSum += rt;
+                            reactionCount++;
+                            avgReaction = reactionCount>0 ? Math.floor(reactionSum/reactionCount) : 0;
+                            reactionSpan.innerText = avgReaction;
+                        }
+                    }
+                    lastHitTime = nowTime;
+                    const isHead = t.getHeadshot(pos.x, pos.y, headshotRadiusRatio);
+                    let pointsGain = 10;
+                    if(isHead) {
+                        pointsGain = 25;
+                        headBonus = true;
+                        score += pointsGain;
+                        playHitSound(true);
+                    } else {
+                        score += pointsGain;
+                        playHitSound(false);
+                    }
+                    // remove target
+                    removeTarget(i);
+                    // in flick mode we remove, in tracking we also remove but respawn immediately after to keep constant pressure
+                    break;
+                }
+            }
+            if(!hitOccurred) {
+                misses++;
+                playMissSound();
+            }
+            // update UI stats
+            updateStatsUI();
+            // dynamic spawn after hit (flick: spawn new if below maxTargets)
+            if(gameMode === 'flick') {
+                if(targets.length < maxTargets) {
+                    spawnNewTarget();
+                }
+            }
+            if(gameMode === 'tracking') {
+                // ensure always at least 1 target after hit
+                if(targets.length === 0) {
+                    spawnNewTarget();
+                }
+            }
+        }
+        
+        function updateStatsUI() {
+            scoreSpan.innerText = score;
+            let accuracy = totalShots === 0 ? 100 : ((hits / totalShots)*100).toFixed(1);
+            accuracySpan.innerText = `${accuracy}%`;
+            hitmissSpan.innerText = `${hits}/${misses}`;
+        }
+        
+        // game loop update
+        function gameUpdate(deltaSec) {
+            if(!gameActive) return;
+            if(timeLeft <= 0) {
+                endGame();
+                return;
+            }
+            // update targets movement
+            for(let t of targets) {
+                t.update(deltaSec, true);
+            }
+            
+            // Dynamic spawn: flick mode spawns over time; tracking ensures at least 1 target
+            if(gameMode === 'flick') {
+                // dynamic spawn delay based on difficulty & current score pressure
+                let dynamicDelay = Math.max(0.25, baseSpawnDelay * (1 - (score/500)));
+                if(targets.length < maxTargets) {
+                    if(Math.random() < deltaSec / dynamicDelay) {
+                        spawnNewTarget();
+                    }
+                }
+                // extra scaling: if too few targets, spawn quickly
+                if(targets.length === 0) spawnNewTarget();
+            } 
+            else if(gameMode === 'tracking') {
+                // tracking mode: always exactly 1 moving target
+                if(targets.length === 0) spawnNewTarget();
+                if(targets.length > 1) targets = targets.slice(0,1);
+            }
+            
+            // Advanced: target radius shrink over time (scaling difficulty)
+            if(gameActive && timeLeft > 0) {
+                let elapsedRatio = 1 - (timeLeft / sessionTime);
+                let shrinkFactor = Math.max(0.5, 1 - elapsedRatio * 0.45);
+                targetBaseRadius = (difficulty === 'easy'?34:difficulty==='medium'?28:22) * shrinkFactor;
+                headshotRadiusRatio = 0.38;
+                for(let t of targets) {
+                    t.radius = Math.max(12, targetBaseRadius * (0.85 + Math.sin(t.id * 0.01)*0.1));
+                }
+            }
+        }
+        
+        let lastSecondUpdate = 0;
+        function drawAndAnimate(nowMs) {
+            if(!animationId) return;
+            if(!gameActive) {
+                // just render static scene
+                drawCanvas();
+                requestAnimationFrame(drawAndAnimate);
+                return;
+            }
+            let delta = Math.min(0.033, (nowMs - lastFrameTime) / 1000);
+            if(delta <= 0) delta = 0.016;
+            lastFrameTime = nowMs;
+            gameUpdate(delta);
+            // timer logic
+            if(gameActive && lastSecondUpdate === 0) lastSecondUpdate = nowMs;
+            if(gameActive && nowMs - lastSecondUpdate >= 1000) {
+                timeLeft = Math.max(0, timeLeft - 1);
+                timerSpan.innerText = timeLeft;
+                lastSecondUpdate = nowMs;
+                updateStatsUI();
+                if(timeLeft <= 0) endGame();
+            }
+            drawCanvas();
+            requestAnimationFrame(drawAndAnimate);
+        }
+        
+        function drawCanvas() {
+            if(!ctx) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            // draw grid lines (aim trainer aesthetic)
+            ctx.strokeStyle = "#1f2a3e";
+            ctx.lineWidth = 1;
+            for(let i=0; i<canvas.width; i+=50) {
+                ctx.beginPath();
+                ctx.moveTo(i,0);
+                ctx.lineTo(i,canvas.height);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0,i%canvas.height);
+                ctx.lineTo(canvas.width,i%canvas.height);
+                ctx.stroke();
+            }
+            for(let t of targets) {
+                t.draw(ctx, headshotRadiusRatio);
+            }
+            ctx.font = "bold 16monospace";
+            ctx.fillStyle = "#98c1ff";
+            ctx.shadowBlur = 0;
+            if(!gameActive) {
+                ctx.fillStyle = "#ffffffcc";
+                ctx.font = "bold 26px 'Segoe UI'";
+                ctx.shadowBlur = 0;
+                ctx.fillText("⚡ READY ⚡", canvas.width/2-100, canvas.height/2);
+            }
+            if(gameActive && gameMode === 'tracking') {
+                ctx.fillStyle = "#00ccff80";
+                ctx.font = "12px monospace";
+                ctx.fillText("TRACKING MODE • follow & click moving target", 15, 30);
+            } else if(gameActive) {
+                ctx.fillStyle = "#ffaa44";
+                ctx.font = "12px monospace";
+                ctx.fillText("FLICK MODE • rapid clicking on moving targets", 15, 30);
+            }
+        }
+        
+        function endGame() {
+            gameActive = false;
+            updateStatsUI();
+            drawCanvas();
+            if(animationId) cancelAnimationFrame(animationId);
+            animationId = requestAnimationFrame(drawAndAnimate);
+        }
+        
+        function startGame() {
+            if(animationId) cancelAnimationFrame(animationId);
+            // reset stats
+            score = 0;
+            hits = 0;
+            misses = 0;
+            totalShots = 0;
+            reactionSum = 0;
+            reactionCount = 0;
+            avgReaction = 0;
+            targets = [];
+            lastHitTime = 0;
+            sessionTime = parseInt(timeSelect.value);
+            timeLeft = sessionTime;
+            difficulty = difficultySelect.value;
+            gameActive = true;
+            applyDifficultySettings();
+            timerSpan.innerText = timeLeft;
+            reactionSpan.innerText = "0";
+            updateStatsUI();
+            // init audio on first user gesture
+            initAudio();
+            // spawn initial targets based on mode
+            if(gameMode === 'flick') {
+                for(let i=0; i<2; i++) spawnNewTarget();
+            } else {
+                spawnNewTarget(); // single tracking target
+            }
+            lastFrameTime = performance.now();
+            lastSecondUpdate = 0;
+            drawCanvas();
+            if(animationId) cancelAnimationFrame(animationId);
+            animationId = requestAnimationFrame(drawAndAnimate);
+        }
+        
+        function restartGame() {
+            if(gameActive) endGame();
+            startGame();
+        }
+        
+        // Event binding
+        canvas.addEventListener('click', (e) => {
+            onCanvasClick(e);
+        });
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            if(e.touches[0]) {
+                const fakeEvent = { clientX: e.touches[0].clientX, clientY: e.touches[0].clientY };
+                onCanvasClick(fakeEvent);
+            }
+        });
+        startBtn.addEventListener('click', () => startGame());
+        restartBtn.addEventListener('click', () => restartGame());
+        difficultySelect.addEventListener('change', (e) => {
+            difficulty = e.target.value;
+            if(!gameActive) applyDifficultySettings();
+            else {
+                // dynamic update if game running
+                applyDifficultySettings();
+            }
+        });
+        modeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                modeBtns.forEach(b => b.classList.remove('mode-active'));
+                btn.classList.add('mode-active');
+                gameMode = btn.getAttribute('data-mode');
+                if(!gameActive) {
+                    drawCanvas();
+                } else {
+                    restartGame(); // reset when mode changed mid-game for consistency
+                }
+            });
+        });
+        
+        // initial draw
+        canvas.width = 1100;
+        canvas.height = 600;
+        applyDifficultySettings();
+        drawCanvas();
+        animationId = requestAnimationFrame(drawAndAnimate);
+    })();
+</script>
+</body>
+</html>
